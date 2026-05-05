@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Search Portal</title>
+  <style>
+
+    /* ── RESET & BASE ── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      color: #1a202c;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: #0078d4;
+      color: white;
+      padding: 22px 40px;
+    }
+    header h1 { font-size: 21px; font-weight: 600; }
+    header p  { font-size: 13px; margin-top: 4px; opacity: 0.85; }
+
+    /* ── MAIN CONTAINER ── */
+    .container { max-width: 860px; margin: 0 auto; padding: 32px 20px; }
+
+    /* ── SEARCH BAR ── */
+    .search-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 13px 18px;
+      font-size: 15px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 8px;
+      outline: none;
+      background: white;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: #0078d4; }
+
+    button.search-btn {
+      padding: 13px 26px;
+      background: #0078d4;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button.search-btn:hover { background: #005a9e; }
+
+    /* ── CATEGORY FILTER BUTTONS ── */
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      align-items: center;
+    }
+    .filters span { font-size: 13px; color: #718096; }
+
+    .filter-btn {
+      padding: 6px 15px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 20px;
+      background: white;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn:hover  { border-color: #0078d4; color: #0078d4; }
+    .filter-btn.active { background: #0078d4; color: white; border-color: #0078d4; }
+
+    /* ── STATUS MESSAGE ── */
+    #status {
+      font-size: 13px;
+      color: #718096;
+      min-height: 20px;
+      margin-bottom: 14px;
+    }
+
+    /* ── RESULT CARDS ── */
+    .card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 14px;
+      transition: box-shadow 0.15s;
+    }
+    .card:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 16px; font-weight: 600; color: #0078d4; }
+
+    /* ── CATEGORY BADGES ── */
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 12px;
+      background: #ebf5fb;
+      color: #2980b9;
+    }
+    .badge.IT      { background: #eaf7f0; color: #1e8449; }
+    .badge.Finance { background: #fef9e7; color: #b7950b; }
+    .badge.Legal   { background: #f5eef8; color: #8e44ad; }
+
+    /* ── RESULT CONTENT WITH HIGHLIGHTING ── */
+    .card-content {
+      font-size: 14px;
+      color: #4a5568;
+      line-height: 1.7;
+    }
+    .card-content mark {
+      background: #fff3cd;
+      padding: 1px 3px;
+      border-radius: 3px;
+    }
+
+    /* ── RELEVANCE SCORE ── */
+    .score { font-size: 11px; color: #a0aec0; margin-top: 8px; }
+
+    /* ── NO RESULTS STATE ── */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: #718096;
+    }
+    .empty .icon { font-size: 44px; margin-bottom: 14px; }
+
+    /* ── SUGGESTION CHIPS ── */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      justify-content: center;
+    }
+    .chip {
+      padding: 7px 15px;
+      background: white;
+      border: 1px solid #cbd5e0;
+      border-radius: 20px;
+      font-size: 13px;
+      color: #0078d4;
+      cursor: pointer;
+    }
+    .chip:hover { background: #ebf5fb; }
+
+  </style>
+</head>
+<body>
+
+<!-- ── HEADER SECTION ── -->
+<header>
+  <h1>🔍 Employee Self-Service Search Portal</h1>
+  <p>NLP-powered local search — no cloud required</p>
+</header>
+
+<div class="container">
+
+  <!-- ── SEARCH BAR SECTION ── -->
+  <div class="search-row">
+    <input
+      id="q"
+      type="text"
+      placeholder="Ask anything — e.g. How many leaves do I get per year?"
+      onkeydown="if(event.key==='Enter') doSearch()"
+    />
+    <button class="search-btn" onclick="doSearch()">Search</button>
+  </div>
+
+  <!-- ── FILTER BUTTONS SECTION ── -->
+  <div class="filters">
+    <span>Filter:</span>
+    <button class="filter-btn active" onclick="setFilter(this,'')">All</button>
+    <button class="filter-btn" onclick="setFilter(this,'HR')">HR</button>
+    <button class="filter-btn" onclick="setFilter(this,'IT')">IT</button>
+    <button class="filter-btn" onclick="setFilter(this,'Finance')">Finance</button>
+    <button class="filter-btn" onclick="setFilter(this,'Legal')">Legal</button>
+  </div>
+
+  <!-- ── STATUS MESSAGE ── -->
+  <div id="status"></div>
+
+  <!-- ── RESULTS CONTAINER ── -->
+  <div id="results"></div>
+
+</div>
+
+<!-- ── JAVASCRIPT SECTION ── -->
+<script>
+
+  // Tracks which category filter is currently active
+  let activeCategory = '';
+
+  // Called when user clicks a filter button
+  function setFilter(btn, cat) {
+    // Remove active class from all filter buttons
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    // Add active class to the clicked button
+    btn.classList.add('active');
+    // Save the selected category
+    activeCategory = cat;
+    // If there is already a query typed, re-run search with new filter
+    if (document.getElementById('q').value.trim()) doSearch();
+  }
+
+  // Main search function — called on button click or Enter key
+  async function doSearch() {
+    const query   = document.getElementById('q').value.trim();
+    const status  = document.getElementById('status');
+    const results = document.getElementById('results');
+
+    // If query is empty, clear everything
+    if (!query) {
+      results.innerHTML = '';
+      status.textContent = '';
+      return;
+    }
+
+    // Show loading message while waiting for Flask response
+    results.innerHTML = '<p style="color:#718096;padding:20px 0">Searching...</p>';
+
+    // Build URL with query and optional category filter
+    const params = new URLSearchParams({ q: query });
+    if (activeCategory) params.append('category', activeCategory);
+
+    // Call Flask /search endpoint
+    const res  = await fetch('/search?' + params);
+    const data = await res.json();
+
+    // Handle no results case
+    if (data.count === 0) {
+      status.textContent = `No results for "${query}"`;
+      results.innerHTML = `
+        <div class="empty">
+          <div class="icon">📄</div>
+          <p>No documents matched. Try a different query.</p>
+          <div class="chips">
+            <span class="chip" onclick="fill('how many leaves per year')">how many leaves per year</span>
+            <span class="chip" onclick="fill('work from home rules')">work from home rules</span>
+            <span class="chip" onclick="fill('raise IT ticket')">raise IT ticket</span>
+            <span class="chip" onclick="fill('health insurance')">health insurance</span>
+            <span class="chip" onclick="fill('expense reimbursement')">expense reimbursement</span>
+          </div>
+        </div>`;
+      return;
+    }
+
+    // Show result count in status bar
+    status.textContent = `${data.count} result${data.count > 1 ? 's' : ''} for "${query}"`;
+
+    // Build result cards from JSON data returned by Flask
+    results.innerHTML = data.results.map(r => `
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">${r.title}</span>
+          <span class="badge ${r.category}">${r.category}</span>
+        </div>
+        <div class="card-content">${r.content}</div>
+        <div class="score">Relevance: ${(r.score * 100).toFixed(1)}%</div>
+      </div>
+    `).join('');
+  }
+
+  // Fills the search box with a suggestion and runs search
+  function fill(text) {
+    document.getElementById('q').value = text;
+    doSearch();
+  }
+
+</script>
+</body>
+</html>
